@@ -1,9 +1,9 @@
 import Foundation
 import PackagePlugin
 
-public struct SchemeGenerator {
+struct SchemeGenerator {
   // MARK: - Public
-  public static func generateSchemes(_ packageDirectory: FileURL, _ arguments: [String], _ productNames: [String], _ packageTempFolder: FileURL) {
+  static func generateSchemes(_ packageDirectory: FileURL, _ arguments: [String], _ productNames: [String], _ packageTempFolder: FileURL) {
     /// Load Tool Configuration
     let toolConfigFileURL: FileURL = packageTempFolder.appendingPathComponent("config.json")
     var toolConfig = getDefaultConfigurationName(toolConfigFileURL)
@@ -16,7 +16,7 @@ public struct SchemeGenerator {
       createDefaultConfiguration(configurationFileURL)
     }
     let config = loadConfiguration(configurationFileURL)
-    validateConfiguration(config, configurationFileURL)
+    let schemesDirectory = validateConfiguration(config, configurationFileURL)
     
 //    if config.verbose { print("toolConfigFileURL:", toolConfigFileURL.path) }
     if config.verbose { print(toolConfig) }
@@ -25,14 +25,14 @@ public struct SchemeGenerator {
     toolConfig = testProductNamesContent(productNames, packageTempFolder, config, toolConfig)
     saveToolConfig(toolConfig, toolConfigFileURL)
 
-    let filteredProductNames = filterUsefullProducts(productNames, config)
+    let filteredProductNames = filterUsefullProducts(productNames, config, schemesDirectory)
     if config.verbose {
       print("Schemes that will be created:")
       print(filteredProductNames.joined(separator: "\n"))
     }
     
     // Generate Schemes Files
-    generateSchemesFiles(filteredProductNames, config)    
+    generateSchemesFiles(filteredProductNames, schemesDirectory)
   }
   
   // MARK: - Private
@@ -78,7 +78,7 @@ public struct SchemeGenerator {
     if FileManager.default.fileExists(atPath: configurationFileURL.path) == false {
       Diagnostics.emit(.error, "Missing a configuration file at \(configurationFileURL.path)(example: https://github.com/mackoj/SchemeGeneratorPlugin/blob/main/schemeGenerator.json).")
       Diagnostics.emit(.error, "We will generate a default one for you but you will need to set it schemesDirectory value.")
-      var defaultConf: Data!
+      let defaultConf: Data
       do {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .prettyPrinted
@@ -106,10 +106,12 @@ public struct SchemeGenerator {
     return config
   }
 
-  private static func validateConfiguration(_ config: SchemeGeneratorConfiguration, _ configurationFileURL: FileURL) {
-    if config.schemesDirectory == nil {
+  /// The configured `schemesDirectory`, unwrapped once here so the steps after it need no force unwrap.
+  private static func validateConfiguration(_ config: SchemeGeneratorConfiguration, _ configurationFileURL: FileURL) -> FileURL {
+    guard let schemesDirectory = config.schemesDirectory else {
       fatalError(.error, "schemesDirectory in \(configurationFileURL.path) should not be empty")
     }
+    return schemesDirectory
   }
   
   // MARK: Product Names
@@ -132,12 +134,12 @@ public struct SchemeGenerator {
     return toolConfig
   }
 
-  private static func filterUsefullProducts(_ productNames: [String], _ config: SchemeGeneratorConfiguration) -> [String] {
-    if FileManager.default.fileExists(atPath: config.schemesDirectory!.path) == false {
+  private static func filterUsefullProducts(_ productNames: [String], _ config: SchemeGeneratorConfiguration, _ schemesDirectory: FileURL) -> [String] {
+    if FileManager.default.fileExists(atPath: schemesDirectory.path) == false {
       do {
-        try FileManager.default.createDirectory(at: config.schemesDirectory!, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: schemesDirectory, withIntermediateDirectories: true)
       } catch {
-        fatalError(.error, "Schemes output directory(\(String(describing: config.schemesDirectory))) don't exist and failed to created it.")
+        fatalError(.error, "Schemes output directory(\(schemesDirectory.path)) don't exist and failed to created it.")
       }
     }
     
@@ -145,9 +147,9 @@ public struct SchemeGenerator {
     // Compare to what to generate and following config update only what necessary
     var content: [FileURL]
     do {
-      content = try FileManager.default.contentsOfDirectory(at: config.schemesDirectory!, includingPropertiesForKeys: nil)
+      content = try FileManager.default.contentsOfDirectory(at: schemesDirectory, includingPropertiesForKeys: nil)
     } catch {
-      fatalError(.error, "Failed to get contentsOfDirectory at \(config.schemesDirectory!.path)")
+      fatalError(.error, "Failed to get contentsOfDirectory at \(schemesDirectory.path)")
     }
     let existingSchemes = content.compactMap { SchemeNaming.schemeName(fileName: $0.lastPathComponent) }
     let plan = SchemePlan(
@@ -170,7 +172,7 @@ public struct SchemeGenerator {
       print(plan.toRemove.joined(separator: "\n"))
     }
     for libraryName in plan.toRemove {
-      let schemeToDeleteURL = config.schemesDirectory!.appendingPathComponent(SchemeNaming.fileName(scheme: libraryName))
+      let schemeToDeleteURL = schemesDirectory.appendingPathComponent(SchemeNaming.fileName(scheme: libraryName))
       do {
         try FileManager.default.removeItem(at: schemeToDeleteURL)
       } catch {
@@ -181,9 +183,9 @@ public struct SchemeGenerator {
   }
   
   // MARK: Generate Schemes
-  private static func generateSchemesFiles(_ productNames: [String], _ config: SchemeGeneratorConfiguration) {
+  private static func generateSchemesFiles(_ productNames: [String], _ schemesDirectory: FileURL) {
     for libraryName in productNames {
-      let librarySchemeURL = config.schemesDirectory!.appendingPathComponent(SchemeNaming.fileName(scheme: libraryName))
+      let librarySchemeURL = schemesDirectory.appendingPathComponent(SchemeNaming.fileName(scheme: libraryName))
       FileManager.default.createFile(atPath: librarySchemeURL.path, contents: nil)
       var libraryScemeFileHandle: FileHandle
       do {

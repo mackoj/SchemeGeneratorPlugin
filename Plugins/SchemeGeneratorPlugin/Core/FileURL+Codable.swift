@@ -1,4 +1,5 @@
-import Foundation
+// `public`: `FileURL` (an alias of `URL`) appears in public declarations (SE-0409).
+public import Foundation
 
 public typealias FileURL = URL
 

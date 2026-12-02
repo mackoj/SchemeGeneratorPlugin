@@ -14,13 +14,35 @@ concurrency:
 
 jobs:
   macos:
-    name: macOS
-    runs-on: macos-15
+    name: macOS (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The declared minimum, swift-tools-version 6.2: Xcode 26.0 ships Swift 6.2.
+          - name: Swift 6.2
+            runner: macos-15
+            xcode: "26.0"
+          # The runner's default Xcode.
+          - name: latest Xcode
+            runner: macos-26
+            xcode: ""
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Select Xcode
+        if: matrix.xcode != ''
+        env:
+          XCODE: ${{ matrix.xcode }}
+        # The newest installed patch release, e.g. Xcode_26.0.1.app.
+        run: |
+          apps=(/Applications/Xcode_"$XCODE"*.app)
+          sudo xcode-select -s "${apps[${#apps[@]}-1]}"
+      - name: Swift version
+        run: swift --version
       - name: Build
         run: swift build --build-tests
       - name: Test

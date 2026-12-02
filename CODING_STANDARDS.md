@@ -16,8 +16,15 @@ Read during review. The mechanical part is enforced by `swift test --package-pat
   Report navigator. The plugin stops with the module's `fatalError(.error, "…")`, which emits first; a bare
   `fatalError("…")` shows only "plug-in crashed". Messages name the file or setting at fault.
 - **No new dependencies.** The package has none, and users pull it into their app's package graph.
-- **Supported toolchains.** `swift-tools-version: 5.7` and macOS 12 stay as they are: raising either is a breaking
-  change for users and a minor version bump.
+- **Supported toolchains.** `swift-tools-version: 6.2` (Swift 6.2, Xcode 26) and macOS 12 stay as they are: raising
+  either is a breaking change for users and a minor version bump.
+- **Swift 6 language mode.** All code compiles under strict concurrency (`swiftLanguageModes: [.v6]`).
+- **Strict settings.** Every target that takes `swiftSettings` uses `strictSettings` (strict memory safety,
+  `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility`, warnings as errors), in the root,
+  `Benchmarks/` and `Architecture/` manifests. A `.plugin` target takes no `swiftSettings`, so the plugin's own files
+  must stay clean under the same flags: `Core/` is checked through the test target and the benchmarks, the shell by
+  hand. An unavoidable `unsafe` is one expression with a comment stating why it is safe; prefer a safe API (a format
+  style, not `String(format:)`).
 
 ## Simplicity
 
