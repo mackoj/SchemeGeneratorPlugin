@@ -1,4 +1,4 @@
-// swift-tools-version: 5.7
+// swift-tools-version: 6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -10,6 +10,8 @@ let package = Package(
     .plugin(name: "SchemeGeneratorPlugin", targets: ["Scheme Generator"]),
   ],
   targets: [
+    // `Target.plugin(...)` takes no `swiftSettings:`, so the plugin target gets only the Swift 6 language mode below.
+    // Its pure core is still compiled with `strictSettings` through the test target and the benchmarks, which link it.
     .plugin(
       name: "Scheme Generator",
       capability: .command(
@@ -27,7 +29,21 @@ let package = Package(
     // Plugins/SchemeGeneratorPlugin/Core, since a test target cannot depend on a plugin target.
     .testTarget(
       name: "SchemeGeneratorTests",
-      path: "Tests/SchemeGeneratorTests"
+      path: "Tests/SchemeGeneratorTests",
+      swiftSettings: strictSettings
     ),
-  ]
+  ],
+  swiftLanguageModes: [.v6]
 )
+
+// Swift 6.2 settings (SE-0458 strict memory safety, SE-0335 ExistentialAny, SE-0409 InternalImportsByDefault,
+// SE-0444 MemberImportVisibility, SE-0480 warning control), on every first-party target that accepts `swiftSettings`.
+var strictSettings: [SwiftSetting] {
+  [
+    .strictMemorySafety(),
+    .enableUpcomingFeature("ExistentialAny"),
+    .enableUpcomingFeature("InternalImportsByDefault"),
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .treatAllWarnings(as: .error),
+  ]
+}

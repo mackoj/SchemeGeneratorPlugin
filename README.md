@@ -27,7 +27,8 @@ Add it to the dependencies of the package whose products need schemes:
 .package(url: "https://github.com/mackoj/SchemeGeneratorPlugin.git", from: "0.5.8"),
 ```
 
-_Requires Xcode 14 or later (swift-tools-version 5.7) on macOS 12 or later._
+_Requires Xcode 26 or later, or another Swift 6.2+ toolchain (swift-tools-version 6.2). The package that uses the plugin
+may keep an older swift-tools-version._
 
 ## Basic usage
 

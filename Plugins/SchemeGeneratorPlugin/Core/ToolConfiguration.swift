@@ -1,6 +1,6 @@
 import Foundation
 
-struct ToolConfiguration: Codable, CustomStringConvertible {
+struct ToolConfiguration: Codable, CustomStringConvertible, Sendable {
   var defaultConfigFileName: String
   var lastProductNamesHash: String?
 

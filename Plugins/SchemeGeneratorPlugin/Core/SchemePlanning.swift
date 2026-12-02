@@ -6,7 +6,7 @@ import Foundation
 // symlinks to it. SchemeGenerator.swift reads the disk, calls these functions and writes the result.
 
 /// Which scheme files to write and which to delete.
-struct SchemePlan: Equatable {
+struct SchemePlan: Equatable, Sendable {
   /// Products that have no scheme yet (or whose scheme is excluded), sorted.
   var toCreate: [String]
   /// Products whose existing scheme is regenerated because `overwriteAlreadyGeneratedSchemes` is on, sorted.

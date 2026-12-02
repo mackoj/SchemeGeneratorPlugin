@@ -88,8 +88,9 @@ import Foundation
 
   @Test(arguments: [[], ["App"], ["Feature", "Café", "日本"], (0..<300).map { "Module\($0)" }])
   func matchesTheFormatBasedEncoding(names: [String]) {
+    // `String(radix:)`, not `String(format: "%02x")`, whose C variadic arguments are unsafe (SE-0458).
     let reference = SHA256.hash(data: Data(names.joined(separator: "\n").utf8))
-      .map { String(format: "%02x", $0) }.joined()
+      .map { ($0 < 0x10 ? "0" : "") + String($0, radix: 16) }.joined()
     #expect(ProductNamesHash.hash(names) == reference)
   }
 }
@@ -128,6 +129,20 @@ import Foundation
     #expect(config.removeNotGeneratedSchemes)
     #expect(!config.overwriteAlreadyGeneratedSchemes)
     #expect(config.verbose)
+  }
+
+  @Test func crossesIsolation() async {
+    // Compiles only because the configuration types and the plan are `Sendable` (SE-0302).
+    let config = SchemeGeneratorConfiguration(excludedSchemes: ["ATests"], removeNotGeneratedSchemes: true)
+    let tool = ToolConfiguration(lastProductNamesHash: "abc")
+    let plan = await Task.detached {
+      #expect(tool.lastProductNamesHash == "abc")
+      return SchemePlan(
+        productNames: ["A"], existingSchemes: ["A", "ATests", "Old"], excludedSchemes: config.excludedSchemes,
+        overwriteAlreadyGeneratedSchemes: config.overwriteAlreadyGeneratedSchemes,
+        removeNotGeneratedSchemes: config.removeNotGeneratedSchemes)
+    }.value
+    #expect(plan.toRemove == ["Old"])
   }
 
   @Test func toolConfigurationRoundTrips() throws {

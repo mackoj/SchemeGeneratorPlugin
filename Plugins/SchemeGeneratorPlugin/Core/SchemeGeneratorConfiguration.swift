@@ -1,6 +1,9 @@
-import Foundation
+// `public`: `FileURL` (an alias of `URL`) appears in public declarations (SE-0409).
+public import Foundation
 
-public struct SchemeGeneratorConfiguration: Codable, CustomStringConvertible {
+// `Sendable` (SE-0302), like `ToolConfiguration` and `SchemePlan`: plain values the async `performCommand` may pass
+// across isolation domains.
+public struct SchemeGeneratorConfiguration: Codable, CustomStringConvertible, Sendable {
   var schemesDirectory: FileURL?
   var verbose: Bool
   var excludedSchemes: [String]

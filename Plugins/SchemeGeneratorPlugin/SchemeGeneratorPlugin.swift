@@ -5,8 +5,9 @@ import PackagePlugin
 struct SchemeGeneratorPlugin: CommandPlugin {
   func performCommand(context: PackagePlugin.PluginContext, arguments: [String]) async throws {
     let productNames = context.package.products.map(\.name)
-    let packageTempFolder = FileURL(fileURLWithPath: context.pluginWorkDirectory.string)
-    let packageDirectory = FileURL(fileURLWithPath: context.package.directory.string)
+    // The URL properties replace `Path`-based `pluginWorkDirectory` and `directory`, deprecated in PackagePlugin 6.0.
+    let packageTempFolder = context.pluginWorkDirectoryURL
+    let packageDirectory = context.package.directoryURL
     
     SchemeGenerator.generateSchemes(packageDirectory, arguments, productNames, packageTempFolder)
     
@@ -14,7 +15,7 @@ struct SchemeGeneratorPlugin: CommandPlugin {
   }
 }
 
-public func fatalError(_ severity: PackagePlugin.Diagnostics.Severity, _ description: String, file: StaticString = #file, line: UInt = #line) -> Never {
+func fatalError(_ severity: PackagePlugin.Diagnostics.Severity, _ description: String, file: StaticString = #file, line: UInt = #line) -> Never {
   Diagnostics.emit(severity, description)
   fatalError(file: file, line: line)
 }
